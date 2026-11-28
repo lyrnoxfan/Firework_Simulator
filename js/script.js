@@ -167,7 +167,7 @@ const store = {
 
 	subscribe(listener) {
 		this._listeners.add(listener);
-		return () => this._listeners.remove(listener);
+		return () => this._listeners.delete(listener);
 	},
 
 	// Load / persist select state to localStorage
@@ -175,25 +175,30 @@ const store = {
 	load() {
 		const serializedData = localStorage.getItem("cm_fireworks_data");
 		if (serializedData) {
-			const { schemaVersion, data } = JSON.parse(serializedData);
+			try {
+				const { schemaVersion, data } = JSON.parse(serializedData);
 
-			const config = this.state.config;
-			switch (schemaVersion) {
-				case "1.1":
-					config.quality = data.quality;
-					config.size = data.size;
-					config.skyLighting = data.skyLighting;
-					break;
-				case "1.2":
-					config.quality = data.quality;
-					config.size = data.size;
-					config.skyLighting = data.skyLighting;
-					config.scaleFactor = data.scaleFactor;
-					break;
-				default:
-					throw new Error("version switch should be exhaustive");
+				const config = this.state.config;
+				switch (schemaVersion) {
+					case "1.1":
+						config.quality = data.quality;
+						config.size = data.size;
+						config.skyLighting = data.skyLighting;
+						break;
+					case "1.2":
+						config.quality = data.quality;
+						config.size = data.size;
+						config.skyLighting = data.skyLighting;
+						config.scaleFactor = data.scaleFactor;
+						break;
+					default:
+						throw new Error("version switch should be exhaustive");
+				}
+				console.log(`Loaded config (schema version ${schemaVersion})`);
+			} catch (e) {
+				console.log("Recovered from error parsing saved config:");
+				console.error(e);
 			}
-			console.log(`Loaded config (schema version ${schemaVersion})`);
 		}
 		// Deprecated data format. Checked with care (it's not namespaced).
 		else if (localStorage.getItem("schemaVersion") === "1") {
@@ -2164,7 +2169,7 @@ class Shell {
 			throw new Error("无效的烟花颜色。应为字符串或字符串数组，但得到:" + this.color);
 		}
 
-		if (!this.disableWordd && store.state.config.wordShell) {
+		if (!this.disableWord && store.state.config.wordShell) {
 			if (Math.random() < 0.1) {
 				if (Math.random() < 0.5) {
 					createWordBurst(randomWord(), dotStarFactory, x, y);
